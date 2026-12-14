@@ -1,13 +1,23 @@
 const works = {
   doro: {
     file: '清明上河Doro图-全卷.png', ratio: 15411/724,
-    alt: '粉发 Doro 穿梭在汴京的花市、城门、虹桥和田野间',
+    alt: '粉发 Dora 穿梭在汴京的花市、城门、虹桥和田野间',
     stops: [['花市',.060],['城门',.196],['驼队',.292],['码头',.439],['虹桥',.569],['扬帆',.684],['柳岸',.788],['春郊',.931]]
   },
   duo: {
     file: 'Qingming-DeepSeek-Claude.png', ratio: 16410/770,
     alt: '蓝发的 DeepSeek 和橙发的 Claude 一起看舞狮、乘船、逛汴京',
     stops: [['舞狮',.147],['城门',.279],['驼队',.379],['码头',.485],['食肆',.602],['虹桥',.731],['扬帆',.816],['春郊',.948]]
+  },
+  'gusu-dora': {
+    file: 'Gusu-Doro.png', ratio: 15376/444,
+    alt: '粉发 Dora 乘画舫、抬花轿、赛龙舟，在姑苏城外的桃树下野餐',
+    stops: [['山塔',.038],['画舫',.149],['花轿',.293],['龙舟',.388],['水门',.478],['水市',.603],['长桥',.722],['绣坊',.841],['春耕',.945]]
+  },
+  'gusu-rice': {
+    file: 'Gusu-DeepSeek.png', ratio: 15376/444,
+    alt: '蓝发的 DeepSeek 捧着白饭游姑苏，沿河的货船上也堆满了饭碗',
+    stops: [['山塔',.038],['画舫',.183],['花轿',.304],['龙舟',.386],['水门',.478],['水市',.603],['长桥',.725],['绣坊',.851],['春耕',.945]]
   }
 }
 const $ = id => document.getElementById(id)
@@ -24,7 +34,9 @@ function select(id, scene) {
   slug = id
   work = works[id]
   tabs.forEach(tab => tab.setAttribute('aria-pressed', tab.dataset.scroll === id))
-  document.title = '汴京漫游 · ' + (id === 'doro' ? 'Doro' : 'DeepSeek × Claude')
+  const title = document.querySelector('[data-scroll="'+id+'"]').lastChild.textContent
+  document.title = title + ' · 长卷漫游'
+  $('downloadLink').download = title + '.png'
   $('downloadLink').href = 'originals/' + work.file
   canvas.setAttribute('aria-label', work.alt)
   canvas.style.backgroundImage = map.style.backgroundImage = 'url(images/' + id + '-map.webp)'
@@ -189,7 +201,8 @@ map.onpointermove = e => {
 tabs.forEach(tab => tab.onclick = () => {
   if(tab.dataset.scroll === slug) return
   interact()
-  const scene = work.stops[index][0]
+  const scene = slug.startsWith('gusu-') === tab.dataset.scroll.startsWith('gusu-')
+    ? work.stops[index][0] : openingScene(tab.dataset.scroll)
   history.replaceState(null,'','#'+tab.dataset.scroll)
   select(tab.dataset.scroll, scene)
 })
@@ -222,5 +235,14 @@ document.onkeydown = e => {
   }[e.key]
   if(action) {e.preventDefault(); action()}
 }
-select(location.hash === '#duo' ? 'duo' : 'doro',location.hash === '#duo' ? '舞狮' : '虹桥')
+function openingScene(id) {
+  return id.startsWith('gusu-') ? '龙舟' : id === 'duo' ? '舞狮' : '虹桥'
+}
+function openFromLink() {
+  const key = location.hash.slice(1)
+  const id = Object.hasOwn(works, key) ? key : 'doro'
+  select(id, openingScene(id))
+}
+window.addEventListener('hashchange', openFromLink)
+openFromLink()
 new ResizeObserver(render).observe(stage)
